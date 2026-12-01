@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, ShieldAlert, Video, Scale, HeartHandshake, MessageCircle, MapPin, Radar } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { EscapeLimitsButton } from "@/components/QuickEscapeLimits";
+import { SensoryPreferencesButton } from "@/components/accessibility/SensoryPreferencesControls";
 
 export default function HomePage() {
   return (
@@ -59,8 +60,9 @@ export default function HomePage() {
             <p>
               El ojo solo desenfoca datos mientras sigues aquí; no borra ni cifra. <strong>Salir rápido</strong> limpia borradores de esta pestaña y abre Google, pero no borra el historial del navegador, páginas previas en Atrás, contactos SOS, descargas ni envíos ya hechos.
             </p>
-            <div style={{ marginTop: 16 }}>
+            <div style={{ marginTop: 16, display: "grid", gap: 10 }}>
               <EscapeLimitsButton variant="home" />
+              <SensoryPreferencesButton variant="home" />
             </div>
             <div className="location-note"><MapPin size={18} aria-hidden="true" /><p>Tu ubicación se consulta dentro de SOS, cuando la necesites.</p></div>
             <Link href="/device-check" prefetch={false} className="contact-link" data-testid="home-device-check-link">

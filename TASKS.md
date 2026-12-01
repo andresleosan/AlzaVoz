@@ -388,7 +388,7 @@ Consultar este índice y las casillas de los encabezados para seleccionar la pri
 
 ---
 
-### [ ] Tarea 23: Movimiento y vibración a elección
+### [x] Tarea 23: Movimiento y vibración a elección
 - **Área:** Accesibilidad y comprensión
 - **Idea de origen:** I013
 - **Prioridad original:** Esencial
@@ -396,7 +396,8 @@ Consultar este índice y las casillas de los encabezados para seleccionar la pri
 - **Dependencias:** T2
 - **Criterios de Éxito:** Movimiento y vibración tienen ajustes independientes; cada combinación conserva una confirmación perceptible alternativa.
 - **Verificación requerida:** Probar cuatro combinaciones, prefers-reduced-motion y ausencia de API de vibración.
-- **Plan:** docs/planes/T023.md (se redacta y audita al ejecutar; no se da por existente).
+- **Plan:** docs/planes/T023.md (cerrado).
+- **Resultado verificado (2026-12-01):** Módulo puro `sensoryPreferences.ts`, `SensoryPreferencesProvider` (`useSyncExternalStore`), desacoplamiento completo de `navigator.vibrate` respecto a `prefers-reduced-motion` en `AppModeContext`, `MediaCaptureContext`, `RecordingPanel` y `useDeviceCheck`, `AlzaBotAvatar`/`MediaCaptureIndicator` adaptativos, controles en cabecera/barra/pie/inicio, modal accesible `SensoryPreferencesModal` (apilado `< 640px` sin solapamiento a `320px`) y `SensoryFeedbackBanner` en `.app-sticky-chrome`. Verificado con `tsc`, `eslint`, `pnpm build`, 179/179 en Next (`e2e/sensory-preferences.spec.ts` 4/4), 44/44 en `PLAYWRIGHT_PAGES=1` y subagente `browser` (`1440×900`, `390×844`, `320×720`).
 
 ---
 

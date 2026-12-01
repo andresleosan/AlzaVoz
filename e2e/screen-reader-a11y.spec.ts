@@ -580,6 +580,7 @@ test.describe('T21 — Recorrido completo con lector de pantalla y teclado (Idea
     await expect(reportsTab).toHaveAttribute('aria-pressed', 'true');
     await expect(noticesTab).toHaveAttribute('aria-pressed', 'false');
 
+    await expect(page.locator('table th')).toHaveCount(7);
     const headersScope = await page
       .locator('table th')
       .evaluateAll((ths) => ths.map((th) => th.getAttribute('scope')));

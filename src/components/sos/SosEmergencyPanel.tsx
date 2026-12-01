@@ -128,7 +128,12 @@ export function SosEmergencyPanel() {
   };
 
   const handleMainSosCall = () => {
-    triggerHaptic(100);
+    triggerHaptic(
+      100,
+      isPracticeMode
+        ? "Simulación de llamada de emergencia 123 abierta."
+        : "Iniciando llamada de emergencia al 123."
+    );
   };
 
   return (
@@ -206,7 +211,10 @@ export function SosEmergencyPanel() {
             <button
               type="button"
               onClick={() => {
-                triggerHaptic(50);
+                triggerHaptic(
+                  50,
+                  "Simulación de alerta silenciosa por WhatsApp abierta."
+                );
                 showSimulationModal({
                   title: "Simulación: Alerta Silenciosa WhatsApp",
                   message:
@@ -229,7 +237,9 @@ export function SosEmergencyPanel() {
               href={officialWaUrl}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => triggerHaptic(50)}
+              onClick={() =>
+                triggerHaptic(50, "Abriendo alerta silenciosa por WhatsApp.")
+              }
               className="touch-target-min flex items-center justify-center gap-2.5 rounded-xl bg-emerald-800 p-3 text-sm font-semibold text-white transition-colors hover:bg-emerald-700"
             >
               <MessageCircle className="w-5 h-5 text-white" aria-hidden="true" />

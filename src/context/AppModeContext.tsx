@@ -4,12 +4,14 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   useCallback,
   type ReactNode,
 } from "react";
 import { type AppMode, MODES_CONFIG, type ModeConfig } from "@/types/mode";
 import { usePathname } from "next/navigation";
+import { useSensoryPreferences } from "@/context/SensoryPreferencesContext";
 
 interface AppModeContextValue {
   mode: AppMode;
@@ -22,7 +24,7 @@ interface AppModeContextValue {
   isEscapeLimitsOpen: boolean;
   openEscapeLimits: () => void;
   closeEscapeLimits: () => void;
-  triggerHaptic: (durationMs?: number) => void;
+  triggerHaptic: (durationMs?: number, feedbackMessage?: string) => boolean;
 }
 
 const AppModeContext = createContext<AppModeContextValue | null>(null);
@@ -35,6 +37,7 @@ export function AppModeProvider({
   initialMode?: AppMode;
 }) {
   const pathname = usePathname();
+  const { triggerHaptic: dispatchSensoryHaptic } = useSensoryPreferences();
   const mode: AppMode =
     pathname === "/sos" || pathname === "/defender"
       ? "defender"
@@ -44,28 +47,31 @@ export function AppModeProvider({
           ? "radar"
         : initialMode;
   const [isCamouflaged, setIsCamouflaged] = useState<boolean>(false);
+  const isCamouflagedRef = useRef<boolean>(false);
   const [isNavigationLocked, setNavigationLocked] = useState(false);
   const [isEscapeLimitsOpen, setIsEscapeLimitsOpen] = useState<boolean>(false);
 
-  const triggerHaptic = useCallback((durationMs: number = 40) => {
-    if (typeof window !== "undefined" && "navigator" in window && "vibrate" in navigator) {
-      try {
-        navigator.vibrate(durationMs);
-      } catch {
-        // Ignorar si el navegador bloquea vibraciones sin interacción del usuario
-      }
-    }
-  }, []);
+  const triggerHaptic = useCallback(
+    (durationMs: number = 40, feedbackMessage?: string) => {
+      return dispatchSensoryHaptic(durationMs, feedbackMessage);
+    },
+    [dispatchSensoryHaptic]
+  );
 
   const toggleCamouflage = useCallback(() => {
-    setIsCamouflaged((prev) => {
-      const next = !prev;
-      triggerHaptic(50);
-      return next;
-    });
-  }, [triggerHaptic]);
+    const next = !isCamouflagedRef.current;
+    isCamouflagedRef.current = next;
+    setIsCamouflaged(next);
+    dispatchSensoryHaptic(
+      50,
+      next
+        ? "Modo antiespía activado: datos sensibles desenfocados en pantalla."
+        : "Modo antiespía desactivado: datos sensibles visibles en pantalla."
+    );
+  }, [dispatchSensoryHaptic]);
 
   const setCamouflage = useCallback((active: boolean) => {
+    isCamouflagedRef.current = active;
     setIsCamouflaged(active);
   }, []);
 

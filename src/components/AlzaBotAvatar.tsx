@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { type AppMode, MODES_CONFIG } from "@/types/mode";
 import { useAppMode } from "@/context/AppModeContext";
+import { useSensoryPreferences } from "@/context/SensoryPreferencesContext";
 
 export type AvatarSize = "sm" | "md" | "lg" | "xl";
 
@@ -102,6 +103,7 @@ export function AlzaBotAvatar({
   onClick,
 }: AlzaBotAvatarProps) {
   const context = useAppMode();
+  const { isMotionReduced } = useSensoryPreferences();
   const effectiveMode: AppMode = mode ?? context.mode;
   const config = MODES_CONFIG[effectiveMode];
   const sizeConfig = SIZE_MAP[size];
@@ -129,11 +131,15 @@ export function AlzaBotAvatar({
         }
       }}
       style={theme.glowStyle(sizeConfig.glowRadius)}
-      className={`relative inline-flex items-center justify-center overflow-visible bg-gray-950 transition-all duration-300 ring-2 ${
+      className={`relative inline-flex items-center justify-center overflow-visible bg-gray-950 ${
+        isMotionReduced ? "" : "transition-all duration-300"
+      } ring-2 ${
         theme.ring
       } ${sizeConfig.container} ${
         interactive
-          ? "cursor-pointer active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300"
+          ? `cursor-pointer ${
+              isMotionReduced ? "" : "active:scale-95"
+            } focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300`
           : ""
       } ${className}`}
     >
@@ -145,7 +151,9 @@ export function AlzaBotAvatar({
           aria-hidden="true"
           width={sizeConfig.px}
           height={sizeConfig.px}
-          className="w-full h-full object-cover select-none transition-transform duration-500 hover:scale-105"
+          className={`w-full h-full object-cover select-none ${
+            isMotionReduced ? "" : "transition-transform duration-500 hover:scale-105"
+          }`}
           priority={size === "xl" || size === "lg"}
         />
         {/* Filtro sutil de gradiente interior */}
@@ -155,7 +163,9 @@ export function AlzaBotAvatar({
       {/* Halo perimetral animado (breathing effect) */}
       <div
         aria-hidden="true"
-        className="absolute -inset-1 rounded-[inherit] opacity-20 blur-sm pointer-events-none animate-pulse"
+        className={`absolute -inset-1 rounded-[inherit] opacity-20 blur-sm pointer-events-none ${
+          isMotionReduced ? "" : "animate-pulse"
+        }`}
         style={{ backgroundColor: config.accentColor }}
       />
 
@@ -165,9 +175,11 @@ export function AlzaBotAvatar({
           className={`absolute flex items-center justify-center rounded-full ring-gray-950 ${sizeConfig.badge} ${theme.badgeBg}`}
           aria-hidden="true"
         >
-          <span
-            className={`absolute inline-flex h-full w-full rounded-full opacity-75 animate-ping ${theme.pulseColor}`}
-          />
+          {!isMotionReduced && (
+            <span
+              className={`absolute inline-flex h-full w-full rounded-full opacity-75 animate-ping ${theme.pulseColor}`}
+            />
+          )}
         </span>
       )}
     </div>

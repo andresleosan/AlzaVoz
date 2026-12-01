@@ -19,7 +19,7 @@ const KEY = 'alzavoz_recording_key';
 const control = 'touch-target-min min-h-[56px] min-w-[56px] max-w-full rounded-xl border border-gray-600 px-4 py-3 text-center font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-200 disabled:opacity-50 motion-safe:active:scale-95';
 
 export function RecordingPanel() {
-  const { setNavigationLocked } = useAppMode();
+  const { setNavigationLocked, triggerHaptic } = useAppMode();
   const { registerCapture, updateCapturePhase, clearCapture, statusLabel } = useMediaCapture();
   const { isSharedDevice } = useSharedDevice();
   const [mode, setMode] = useState<CaptureMode>('video');
@@ -120,7 +120,7 @@ export function RecordingPanel() {
         catch { setNote('Este navegador no conserva la clave al recargar. Cópiala ahora para recuperar lo recibido.'); }
       }
       const recorder = new ClipRecorder(created, setState); controller.current = recorder;
-      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) navigator.vibrate?.(40);
+      triggerHaptic(40, 'Preparando grabación: esperando permiso del dispositivo.');
       setBusy(false);
       void recorder.start(mode);
     } catch (cause) { if (!abort.signal.aborted) setError(cause instanceof Error ? cause.message : 'No se pudo iniciar.'); }

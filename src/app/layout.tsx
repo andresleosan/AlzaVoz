@@ -4,8 +4,10 @@ import "./globals.css";
 import { AppModeProvider } from "@/context/AppModeContext";
 import { MediaCaptureProvider } from "@/context/MediaCaptureContext";
 import { PracticeModeProvider } from "@/context/PracticeModeContext";
+import { SensoryPreferencesProvider } from "@/context/SensoryPreferencesContext";
 import { SharedDeviceProvider } from "@/context/SharedDeviceContext";
 import { QuickEscapeLimitsModal } from "@/components/QuickEscapeLimits";
+import { SensoryPreferencesModal } from "@/components/accessibility/SensoryPreferencesControls";
 import { VoluntarySpeechStickyBar } from "@/components/speech/VoluntarySpeechControl";
 
 export const viewport: Viewport = {
@@ -56,19 +58,22 @@ export default function RootLayout({
   return (
     <html lang="es" className="dark h-full bg-[#0B0F19]">
       <body className="h-full flex flex-col bg-[#0B0F19] text-[#F9FAFB] antialiased selection:bg-cyan-500/30">
-        <AppModeProvider>
-          <SharedDeviceProvider>
-            <MediaCaptureProvider>
-              <PracticeModeProvider>
-                <div className="flex-1 w-full">
-                  {children}
-                </div>
-                <QuickEscapeLimitsModal />
-                <VoluntarySpeechStickyBar />
-              </PracticeModeProvider>
-            </MediaCaptureProvider>
-          </SharedDeviceProvider>
-        </AppModeProvider>
+        <SharedDeviceProvider>
+          <SensoryPreferencesProvider>
+            <AppModeProvider>
+              <MediaCaptureProvider>
+                <PracticeModeProvider>
+                  <div className="flex-1 w-full">
+                    {children}
+                  </div>
+                  <QuickEscapeLimitsModal />
+                  <SensoryPreferencesModal />
+                  <VoluntarySpeechStickyBar />
+                </PracticeModeProvider>
+              </MediaCaptureProvider>
+            </AppModeProvider>
+          </SensoryPreferencesProvider>
+        </SharedDeviceProvider>
       </body>
     </html>
   );

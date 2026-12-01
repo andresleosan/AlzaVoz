@@ -135,6 +135,16 @@
   transform: scale(0.98);
 }
 
+:global(:root[data-motion="reduced"]) .btnPrimary:active:not(:disabled) {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(:root:not([data-motion="enabled"])) .btnPrimary:active:not(:disabled) {
+    transform: none;
+  }
+}
+
 .btnSecondary {
   min-height: 56px;
   min-width: 56px;

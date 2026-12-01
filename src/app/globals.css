@@ -43,7 +43,10 @@
   .community-heading { gap: 12px; }
   .community-heading img { width: 56px; height: 56px; }
 }
-@media (prefers-reduced-motion: reduce) { .community-panel button:active { transform: none; } }
+:root[data-motion="reduced"] .community-panel button:active { transform: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="enabled"]) .community-panel button:active { transform: none !important; }
+}
 @source "../**/*.{ts,tsx}";
 
 :root {
@@ -144,7 +147,11 @@ body {
 .header-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 100%; }
 .header-controls button { border-radius: 10px; }
 .app-main { width: 100%; max-width: 1280px; margin-inline: auto; padding: 28px 16px 32px; scroll-margin-top: 88px; overflow-wrap: break-word; }
-.app-privacy-footer { width: 100%; max-width: 1280px; margin-inline: auto; padding: 20px 16px calc(5rem + 44px); border-top: 1px solid var(--border-subtle); display: flex; justify-content: flex-start; }
+.app-privacy-footer { width: 100%; max-width: 1280px; margin-inline: auto; padding: 20px 16px calc(5rem + 44px); border-top: 1px solid var(--border-subtle); display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: flex-start; }
+.sensory-feedback-banner {
+  max-width: 100%;
+  box-sizing: border-box;
+}
 .app-main:focus { outline: none; }
 .skip-link { position: fixed; top: -100px; left: 16px; z-index: 100; padding: 16px; background: var(--text-primary); color: var(--text-inverse); border-radius: 8px; font-weight: 700; text-decoration: none; }
 .skip-link:focus,
@@ -260,6 +267,22 @@ input, textarea { caret-color: var(--mode-standard); }
   .speech-sticky-bar { position: static; margin: 16px; }
 }
 
+:root[data-motion="reduced"] *,
+:root[data-motion="reduced"] *::before,
+:root[data-motion="reduced"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+  scale: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  :root:not([data-motion="enabled"]) *,
+  :root:not([data-motion="enabled"]) *::before,
+  :root:not([data-motion="enabled"]) *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+    scale: none !important;
+  }
 }

@@ -12,6 +12,10 @@ import { BottomNav } from "@/components/BottomNav";
 import { ZeroPeepToggle } from "@/components/ZeroPeepToggle";
 import { QuickEscapeButton } from "@/components/QuickEscapeButton";
 import { EscapeLimitsButton } from "@/components/QuickEscapeLimits";
+import {
+  SensoryFeedbackBanner,
+  SensoryPreferencesButton,
+} from "@/components/accessibility/SensoryPreferencesControls";
 import { MediaCaptureIndicator } from "@/components/recording/MediaCaptureIndicator";
 import { PracticeModeBanner } from "@/components/practice/PracticeModeBanner";
 import { PracticeSimulationModal } from "@/components/practice/PracticeSimulationModal";
@@ -125,6 +129,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="min-w-0 break-words">Comprobar dispositivo</span>
           </Link>
           <EscapeLimitsButton variant="sidebar" />
+          <SensoryPreferencesButton variant="sidebar" />
           <div className="sidebar-note"><MapPin size={16} aria-hidden="true" /><span>Medellín, Colombia</span></div>
         </div>
       </aside>
@@ -136,17 +141,20 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="desktop-page-name">{pageNames[pathname] ?? "AlzaVoz"}</div>
             <div className="header-controls">
               <span className="header-city"><MapPin size={15} aria-hidden="true" />Medellín</span>
+              <SensoryPreferencesButton variant="header" />
               <ZeroPeepToggle showLabel={false} />
               <QuickEscapeButton variant="badge" />
             </div>
           </header>
           <MediaCaptureIndicator />
+          <SensoryFeedbackBanner />
         </div>
         <PracticeModeBanner />
         <SharedDeviceBanner />
         <main id="contenido" tabIndex={-1} className={`app-main ${pathname === "/" ? "app-main-home" : ""}`}>{children}</main>
         <footer className="app-privacy-footer">
           <EscapeLimitsButton variant="footer" />
+          <SensoryPreferencesButton variant="footer" />
         </footer>
       </div>
       <BottomNav />

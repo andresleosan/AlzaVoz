@@ -9,6 +9,7 @@ import {
   useRef,
   type ReactNode,
 } from 'react';
+import { useSensoryPreferences } from '@/context/SensoryPreferencesContext';
 
 export type CaptureSource = 'recording' | 'voice-note' | 'community' | 'device-check';
 export type CapturePhase = 'idle' | 'requesting' | 'recording' | 'stopping' | 'stopped';
@@ -62,6 +63,7 @@ function computeStatusLabel(
 }
 
 export function MediaCaptureProvider({ children }: { children: ReactNode }) {
+  const { triggerHaptic } = useSensoryPreferences();
   const [activeStream, setActiveStream] = useState<MediaStream | null>(null);
   const [hasActiveVideo, setHasActiveVideo] = useState(false);
   const [hasActiveAudio, setHasActiveAudio] = useState(false);
@@ -181,21 +183,8 @@ export function MediaCaptureProvider({ children }: { children: ReactNode }) {
 
   const stopActiveCapture = useCallback(() => {
     releaseCaptureQuietly();
-
-    // Retroalimentación háptica
-    if (
-      typeof window !== 'undefined' &&
-      'navigator' in window &&
-      'vibrate' in navigator &&
-      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
-      try {
-        navigator.vibrate(40);
-      } catch {
-        // Ignorar si el navegador bloquea la vibración
-      }
-    }
-  }, [releaseCaptureQuietly]);
+    triggerHaptic(40, 'Captura detenida: cámara y micrófono apagados.');
+  }, [releaseCaptureQuietly, triggerHaptic]);
 
   useEffect(() => {
     const onEscape = () => {

@@ -72,7 +72,10 @@ export function EmergencyDialerGrid() {
                 key={service.id}
                 type="button"
                 onClick={() => {
-                  triggerHaptic(60);
+                  triggerHaptic(
+                    60,
+                    `Simulación de llamada a ${service.shortName} (${service.phone}) abierta.`
+                  );
                   showSimulationModal({
                     title: `Simulación: Llamada a ${service.name}`,
                     message: `En una emergencia real tu teléfono llamará a ${service.name} (${service.phone}). En modo de práctica no se realiza ninguna llamada telefónica.`,
@@ -96,7 +99,12 @@ export function EmergencyDialerGrid() {
             <a
               key={service.id}
               href={`tel:${service.phone}`}
-              onClick={() => triggerHaptic(60)}
+              onClick={() =>
+                triggerHaptic(
+                  60,
+                  `Iniciando llamada a ${service.shortName} (${service.phone}).`
+                )
+              }
               aria-label={`Llamar a ${service.name} al ${service.phone}`}
               className="touch-target-min flex items-center justify-between gap-3 rounded-xl border border-gray-800 bg-gray-900/50 p-4 text-white transition-colors hover:bg-gray-800"
             >

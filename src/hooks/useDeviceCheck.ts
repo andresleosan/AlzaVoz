@@ -185,12 +185,7 @@ export function useDeviceCheck() {
 
   const safeHaptic = useCallback(
     (ms: number) => {
-      if (
-        typeof window !== "undefined" &&
-        !window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      ) {
-        triggerHaptic(ms);
-      }
+      triggerHaptic(ms);
     },
     [triggerHaptic]
   );
