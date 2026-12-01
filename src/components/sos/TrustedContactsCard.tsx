@@ -110,7 +110,7 @@ export function TrustedContactsCard({
       >
         {liveAnnouncement}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="handedness-action-row flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <Users className="h-5 w-5 shrink-0 text-gray-400" aria-hidden="true" />
           <h2 className="text-base font-semibold text-white">
@@ -129,7 +129,7 @@ export function TrustedContactsCard({
               ? "Cancelar nuevo contacto de confianza"
               : "Agregar nuevo contacto de confianza"
           }
-          className="touch-target-min flex shrink-0 items-center gap-2 rounded-lg bg-gray-800 px-3 text-sm font-semibold text-gray-200 transition-colors hover:bg-gray-700"
+          className="handedness-primary-action touch-target-min flex shrink-0 items-center gap-2 rounded-lg bg-gray-800 px-3 text-sm font-semibold text-gray-200 transition-colors hover:bg-gray-700"
         >
           <UserPlus className="w-4 h-4 text-red-400" aria-hidden="true" />
           <span>{showAddForm ? "Cancelar" : "Agregar"}</span>

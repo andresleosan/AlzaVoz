@@ -187,7 +187,7 @@ export function SosSharePreviewModal({
           {liveAnnouncement}
         </div>
         {/* Header */}
-        <div className="flex items-start justify-between gap-2 border-b border-gray-800 bg-[#0B0F19] p-[16px]">
+        <div className="handedness-action-row flex items-start justify-between gap-2 border-b border-gray-800 bg-[#0B0F19] p-[16px]">
           <div className="flex min-w-0 items-center gap-2.5">
             <div className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-xl bg-red-950/60 border border-red-800 text-red-400">
               <Eye className="h-5 w-5" aria-hidden="true" />
@@ -206,7 +206,7 @@ export function SosSharePreviewModal({
             type="button"
             onClick={onClose}
             aria-label="Cerrar vista previa sin enviar"
-            className="touch-target-min flex min-h-[56px] min-w-[56px] shrink-0 items-center justify-center rounded-xl text-gray-300 hover:text-white hover:bg-gray-800 transition"
+            className="handedness-primary-action touch-target-min flex min-h-[56px] min-w-[56px] shrink-0 items-center justify-center rounded-xl text-gray-300 hover:text-white hover:bg-gray-800 transition"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>

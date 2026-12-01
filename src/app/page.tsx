@@ -4,6 +4,7 @@ import { ArrowRight, ShieldAlert, Video, Scale, HeartHandshake, MessageCircle, M
 import { AppShell } from "@/components/AppShell";
 import { EscapeLimitsButton } from "@/components/QuickEscapeLimits";
 import { SensoryPreferencesButton } from "@/components/accessibility/SensoryPreferencesControls";
+import { HandednessToggleButton } from "@/components/accessibility/HandednessControls";
 
 export default function HomePage() {
   return (
@@ -63,6 +64,7 @@ export default function HomePage() {
             <div style={{ marginTop: 16, display: "grid", gap: 10 }}>
               <EscapeLimitsButton variant="home" />
               <SensoryPreferencesButton variant="home" />
+              <HandednessToggleButton variant="home" />
             </div>
             <div className="location-note"><MapPin size={18} aria-hidden="true" /><p>Tu ubicación se consulta dentro de SOS, cuando la necesites.</p></div>
             <Link href="/device-check" prefetch={false} className="contact-link" data-testid="home-device-check-link">

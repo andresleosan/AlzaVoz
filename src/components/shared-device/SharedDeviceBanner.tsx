@@ -21,7 +21,7 @@ export function SharedDeviceBanner() {
       data-testid="shared-device-banner"
       className="w-full border-b border-cyan-500/60 bg-[#0B1628]/95 px-4 py-2.5 text-slate-100 shadow-md backdrop-blur-md"
     >
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
+      <div className="handedness-action-row mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <span className="flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-lg bg-cyan-500/20 text-cyan-300">
             <ShieldAlert size={18} aria-hidden="true" />
@@ -36,7 +36,7 @@ export function SharedDeviceBanner() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 max-w-full">
+        <div className="handedness-primary-action flex flex-wrap items-center gap-2 max-w-full">
           <button
             type="button"
             onClick={() => {

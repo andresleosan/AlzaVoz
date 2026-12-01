@@ -56,7 +56,7 @@ export function MediaCaptureIndicator() {
       data-testid="media-capture-active-banner"
       className="w-full bg-[#111827] border-b-2 border-red-600/80 px-4 py-2.5 text-white shadow-xl transition-all"
     >
-      <div className="mx-auto max-w-5xl flex flex-wrap items-center justify-between gap-2.5 sm:gap-4">
+      <div className="handedness-action-row mx-auto max-w-5xl flex flex-wrap items-center justify-between gap-2.5 sm:gap-4">
         {/* Indicador de estado y pistas activas */}
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <span className="relative flex h-3 w-3 shrink-0" aria-hidden="true">
@@ -97,7 +97,7 @@ export function MediaCaptureIndicator() {
         </div>
 
         {/* Control crítico accesible de Detener captura (Fitts' Law >= 56px de touch target en móvil o min-h-12 accesible) */}
-        <div className="flex items-center gap-2 ml-auto max-w-full">
+        <div className="handedness-primary-action flex items-center gap-2 ml-auto max-w-full">
           <button
             type="button"
             onClick={stopActiveCapture}

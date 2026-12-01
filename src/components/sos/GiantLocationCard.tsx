@@ -194,7 +194,7 @@ export function GiantLocationCard({
         {liveAnnouncement}
       </div>
       {/* Cabecera de Estado con Botón Refrescar */}
-      <div className="flex items-center justify-between gap-3">
+      <div className="handedness-action-row flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <span className="flex h-2 w-2 shrink-0" aria-hidden="true">
             <span
@@ -220,7 +220,7 @@ export function GiantLocationCard({
           onClick={handleRefresh}
           disabled={location.status === "loading"}
           aria-label="Actualizar señal GPS"
-          className="touch-target-min flex shrink-0 items-center justify-center rounded-lg bg-gray-800 text-gray-200 transition-colors hover:bg-gray-700 hover:text-white disabled:opacity-50"
+          className="handedness-primary-action touch-target-min flex shrink-0 items-center justify-center rounded-lg bg-gray-800 text-gray-200 transition-colors hover:bg-gray-700 hover:text-white disabled:opacity-50"
         >
           <RefreshCw
             aria-hidden="true"

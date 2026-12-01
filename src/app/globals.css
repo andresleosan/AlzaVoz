@@ -286,3 +286,28 @@ input, textarea { caret-color: var(--mode-standard); }
     scale: none !important;
   }
 }
+
+/* Distribución alternativa para mano izquierda (T24 / I014):
+   Acerca controles frecuentes al borde izquierdo por CSS sin alterar el DOM,
+   los nombres accesibles, la disponibilidad ni el orden lógico/teclado. */
+:root[data-handedness="left"] .app-header .header-controls {
+  order: -1;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+}
+
+:root[data-handedness="left"] .header-city {
+  margin-right: 0;
+  margin-left: 16px;
+}
+
+:root[data-handedness="left"] .bottom-nav .nav-escape {
+  order: -1;
+  grid-column: 1;
+  grid-row: 1;
+}
+
+:root[data-handedness="left"] .handedness-action-row > .handedness-primary-action {
+  order: -1;
+  margin-left: 0;
+}

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { MapPin, ShieldCheck } from "lucide-react";
 import { useAppMode } from "@/context/AppModeContext";
+import { useHandedness } from "@/context/HandednessContext";
 import { usePracticeMode } from "@/context/PracticeModeContext";
 import { useSharedDevice } from "@/context/SharedDeviceContext";
 import { BottomNav } from "@/components/BottomNav";
@@ -16,6 +17,7 @@ import {
   SensoryFeedbackBanner,
   SensoryPreferencesButton,
 } from "@/components/accessibility/SensoryPreferencesControls";
+import { HandednessToggleButton } from "@/components/accessibility/HandednessControls";
 import { MediaCaptureIndicator } from "@/components/recording/MediaCaptureIndicator";
 import { PracticeModeBanner } from "@/components/practice/PracticeModeBanner";
 import { PracticeSimulationModal } from "@/components/practice/PracticeSimulationModal";
@@ -50,6 +52,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { isCamouflaged } = useAppMode();
   const { isPracticeMode } = usePracticeMode();
   const { isSharedDevice } = useSharedDevice();
+  const { isLeftHanded, hydrated: handednessHydrated } = useHandedness();
   const pathname = usePathname();
   const [liveAnnouncement, setLiveAnnouncement] = useState("");
   const prevStateRef = useRef<{
@@ -57,6 +60,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     isCamouflaged: boolean;
     isPracticeMode: boolean;
     isSharedDevice: boolean;
+    isLeftHanded: boolean;
+    handednessHydrated: boolean;
   } | null>(null);
 
   useEffect(() => {
@@ -66,6 +71,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       isCamouflaged,
       isPracticeMode,
       isSharedDevice,
+      isLeftHanded,
+      handednessHydrated,
     };
     if (!prev) return;
 
@@ -94,6 +101,13 @@ export function AppShell({ children }: { children: ReactNode }) {
           : "Sesión compartida cerrada y borradores locales limpiados."
       );
     }
+    if (prev.handednessHydrated && handednessHydrated && prev.isLeftHanded !== isLeftHanded) {
+      messages.push(
+        isLeftHanded
+          ? "Controles para mano izquierda activados: acciones frecuentes acercadas al borde izquierdo."
+          : "Distribución estándar restaurada."
+      );
+    }
 
     if (messages.length === 0) return;
     const nextMessage = messages.join(" ");
@@ -101,7 +115,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       setLiveAnnouncement(nextMessage);
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [pathname, isCamouflaged, isPracticeMode, isSharedDevice]);
+  }, [pathname, isCamouflaged, isPracticeMode, isSharedDevice, isLeftHanded, handednessHydrated]);
 
   return (
     <div className={`app-shell min-h-dvh ${isCamouflaged ? "privacy-peep-active" : ""}`}>
@@ -130,6 +144,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
           <EscapeLimitsButton variant="sidebar" />
           <SensoryPreferencesButton variant="sidebar" />
+          <HandednessToggleButton variant="sidebar" />
           <div className="sidebar-note"><MapPin size={16} aria-hidden="true" /><span>Medellín, Colombia</span></div>
         </div>
       </aside>
@@ -155,6 +170,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <footer className="app-privacy-footer">
           <EscapeLimitsButton variant="footer" />
           <SensoryPreferencesButton variant="footer" />
+          <HandednessToggleButton variant="footer" />
         </footer>
       </div>
       <BottomNav />

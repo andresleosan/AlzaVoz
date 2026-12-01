@@ -121,7 +121,7 @@ export function ActionConfirmationModal({
             isDanger ? 'border-red-500/70' : 'border-emerald-400/70'
           }`}
         >
-          <div className="flex items-start justify-between gap-3 border-b border-gray-700 pb-3.5">
+          <div className="handedness-action-row flex items-start justify-between gap-3 border-b border-gray-700 pb-3.5">
             <div className="flex items-start gap-3 min-w-0">
               <span
                 className={`flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-xl border ${
@@ -155,7 +155,7 @@ export function ActionConfirmationModal({
               disabled={busy}
               data-testid="confirm-action-close"
               aria-label="Cerrar revisión sin confirmar"
-              className="touch-target-min inline-flex h-[56px] w-[56px] shrink-0 items-center justify-center rounded-xl border border-gray-700 bg-[#0B0F19] text-gray-200 hover:bg-gray-800 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 disabled:opacity-50"
+              className="handedness-primary-action touch-target-min inline-flex h-[56px] w-[56px] shrink-0 items-center justify-center rounded-xl border border-gray-700 bg-[#0B0F19] text-gray-200 hover:bg-gray-800 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 disabled:opacity-50"
             >
               <X size={20} aria-hidden="true" />
             </button>

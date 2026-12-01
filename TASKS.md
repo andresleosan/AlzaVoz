@@ -401,7 +401,7 @@ Consultar este índice y las casillas de los encabezados para seleccionar la pri
 
 ---
 
-### [ ] Tarea 24: Controles para mano izquierda
+### [x] Tarea 24: Controles para mano izquierda
 - **Área:** Accesibilidad y comprensión
 - **Idea de origen:** I014
 - **Prioridad original:** Después
@@ -409,7 +409,8 @@ Consultar este índice y las casillas de los encabezados para seleccionar la pri
 - **Dependencias:** T2
 - **Criterios de Éxito:** La distribución alternativa acerca las acciones definidas a la mano izquierda sin cambiar nombres, orden lógico ni disponibilidad.
 - **Verificación requerida:** Comparar ambas distribuciones en móvil y con teclado; evaluar alcance en escenarios representativos.
-- **Plan:** docs/planes/T024.md (se redacta y audita al ejecutar; no se da por existente).
+- **Plan:** docs/planes/T024.md (cerrado).
+- **Resultado verificado (2026-12-01):** Módulo puro `handedness.ts`, `HandednessProvider` (`useSyncExternalStore`, `dataset.handedness="standard" | "left"`, sin escritura en `localStorage` en sesión compartida) y `HandednessToggleButton` (`>= 56×56px`) en Inicio, pie global, barra lateral y `SensoryPreferencesModal`. Reglas CSS puras en `globals.css` acercan `.nav-escape` (columna 1 en `BottomNav` mediante `grid-column: 1; grid-row: 1`), `.header-controls` (`Salir Rápido`, `Antiespía`, `Movimiento y vibración`), `Detener captura`/`Detener lectura`, `Salir de práctica`, acciones de `SharedDeviceBanner`, `Actualizar señal GPS`, `Agregar` contacto y cierres `X` sin alterar DOM, nombres, disponibilidad ni secuencia `Tab`. Verificado con `tsc`, `eslint`, `pnpm build`, 183/183 en Next (`e2e/left-handed-controls.spec.ts` 4/4), 48/48 en `PLAYWRIGHT_PAGES=1` y subagente `browser` (`390×844`, `320×720`, `1440×900`).
 
 ---
 

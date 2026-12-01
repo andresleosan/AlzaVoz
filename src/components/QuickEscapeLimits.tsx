@@ -154,7 +154,7 @@ export function QuickEscapeLimitsModal() {
         tabIndex={-1}
         className="relative my-auto w-full max-w-2xl max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-2xl border-2 border-cyan-500/70 bg-[#111827] p-[16px] sm:p-6 text-gray-100 shadow-2xl space-y-4 focus:outline-none"
       >
-        <div className="flex items-start justify-between gap-3 border-b border-gray-700 pb-3.5">
+        <div className="handedness-action-row flex items-start justify-between gap-3 border-b border-gray-700 pb-3.5">
           <div className="flex min-w-0 items-center gap-3">
             <span className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-xl bg-cyan-500/20 text-cyan-300">
               <ShieldAlert size={22} aria-hidden="true" />
@@ -173,7 +173,7 @@ export function QuickEscapeLimitsModal() {
             type="button"
             onClick={closeEscapeLimits}
             aria-label="Cerrar guía de límites de Antiespía y Salir Rápido"
-            className="touch-target-min flex min-h-[56px] min-w-[56px] shrink-0 items-center justify-center rounded-xl text-gray-200 hover:bg-gray-800 hover:text-white focus-visible:outline-2 focus-visible:outline-cyan-300"
+            className="handedness-primary-action touch-target-min flex min-h-[56px] min-w-[56px] shrink-0 items-center justify-center rounded-xl text-gray-200 hover:bg-gray-800 hover:text-white focus-visible:outline-2 focus-visible:outline-cyan-300"
           >
             <X size={20} aria-hidden="true" />
           </button>

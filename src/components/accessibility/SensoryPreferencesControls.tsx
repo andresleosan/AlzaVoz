@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import {
   CheckCircle2,
+  Hand,
   RotateCcw,
   SlidersHorizontal,
   Sparkles,
@@ -10,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { useSensoryPreferences } from '@/context/SensoryPreferencesContext';
+import { HandednessToggleButton } from '@/components/accessibility/HandednessControls';
 import { formatSensoryCombinationSummary } from '@/lib/accessibility/sensoryPreferences';
 import { useDialogFocusTrap } from '@/hooks/useDialogFocusTrap';
 
@@ -159,7 +161,7 @@ export function SensoryPreferencesModal() {
         tabIndex={-1}
         className="relative my-auto w-full max-w-xl max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-2xl border-2 border-cyan-500/70 bg-[#111827] p-[16px] sm:p-6 text-[#F9FAFB] shadow-2xl space-y-4 focus:outline-none"
       >
-        <div className="flex items-start justify-between gap-3 border-b border-gray-700 pb-3.5">
+        <div className="handedness-action-row flex items-start justify-between gap-3 border-b border-gray-700 pb-3.5">
           <div className="flex min-w-0 items-center gap-3">
             <span className="hidden sm:flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-xl bg-cyan-500/20 text-cyan-300">
               <SlidersHorizontal size={22} aria-hidden="true" />
@@ -182,7 +184,7 @@ export function SensoryPreferencesModal() {
             onClick={closeSensoryModal}
             aria-label="Cerrar ajustes de movimiento y vibración"
             data-testid="close-sensory-preferences-x"
-            className="touch-target-min flex min-h-[56px] min-w-[56px] shrink-0 items-center justify-center rounded-xl text-gray-200 hover:bg-gray-800 hover:text-white focus-visible:outline-2 focus-visible:outline-cyan-300"
+            className="handedness-primary-action touch-target-min flex min-h-[56px] min-w-[56px] shrink-0 items-center justify-center rounded-xl text-gray-200 hover:bg-gray-800 hover:text-white focus-visible:outline-2 focus-visible:outline-cyan-300"
           >
             <X size={20} aria-hidden="true" />
           </button>
@@ -321,7 +323,37 @@ export function SensoryPreferencesModal() {
           )}
         </section>
 
-        {/* Bloque 3: Confirmación visual y textual siempre activa */}
+        {/* Bloque 3: Distribución para mano izquierda (T24 / I014) */}
+        <section
+          aria-labelledby="sensory-handedness-heading"
+          className="rounded-xl border border-gray-700 bg-[#0B0F19] p-4 space-y-3"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+            <div className="min-w-0 sm:flex-1 space-y-1">
+              <h3
+                id="sensory-handedness-heading"
+                className="flex items-center gap-2 text-sm sm:text-base font-bold text-white"
+              >
+                <Hand
+                  size={18}
+                  className="shrink-0 text-cyan-300"
+                  aria-hidden="true"
+                />
+                <span>Controles para mano izquierda</span>
+              </h3>
+              <p className="text-xs sm:text-sm text-gray-300 leading-relaxed">
+                Acerca Salir Rápido, Antiespía y acciones frecuentes al borde izquierdo sin cambiar nombres, disponibilidad ni orden lógico.
+              </p>
+            </div>
+
+            <HandednessToggleButton
+              variant="modal"
+              ariaLabelledBy="sensory-handedness-heading"
+            />
+          </div>
+        </section>
+
+        {/* Bloque 4: Confirmación visual y textual siempre activa */}
         <section
           aria-labelledby="sensory-confirmation-heading"
           className="rounded-xl border border-cyan-500/40 bg-[#0B0F19] p-4 space-y-3"
@@ -400,7 +432,7 @@ export function SensoryFeedbackBanner() {
       data-testid="sensory-feedback-banner"
       className="sensory-feedback-banner w-full border-b-2 border-cyan-400 bg-[#111827] px-3.5 py-2 text-[#F9FAFB] shadow-lg"
     >
-      <div className="mx-auto flex max-w-[1280px] items-center gap-2.5">
+      <div className="handedness-action-row mx-auto flex max-w-[1280px] items-center gap-2.5">
         <CheckCircle2
           size={18}
           className="shrink-0 text-cyan-300"
@@ -419,7 +451,7 @@ export function SensoryFeedbackBanner() {
           onClick={dismissFeedbackNotice}
           aria-label="Cerrar confirmación visual"
           data-testid="dismiss-sensory-feedback"
-          className="inline-flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center rounded-lg text-gray-200 hover:bg-gray-800 hover:text-white focus-visible:outline-2 focus-visible:outline-cyan-300"
+          className="handedness-primary-action inline-flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center rounded-lg text-gray-200 hover:bg-gray-800 hover:text-white focus-visible:outline-2 focus-visible:outline-cyan-300"
         >
           <X size={16} aria-hidden="true" />
         </button>
