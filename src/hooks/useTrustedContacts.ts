@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore, useCallback, useMemo } from "react";
 import { type TrustedContact } from "@/types/sos";
+import { type SilentSosContent } from "@/lib/accessibility/nonVoice";
 import {
   buildSosWhatsAppLink,
   cleanPhoneForWhatsApp,
@@ -30,6 +31,7 @@ export interface WhatsAppLocationMeta {
   manualKind?: ManualLocationKind;
   status?: LocationStatusKind;
   now?: number | null;
+  silentContent?: SilentSosContent;
 }
 
 export function cleanPhoneNumber(raw: string): string {
@@ -66,6 +68,7 @@ export function formatWhatsAppMessage(
     manualKind: meta?.manualKind,
     status: meta?.status,
     now: meta?.now,
+    silentContent: meta?.silentContent,
   });
 }
 

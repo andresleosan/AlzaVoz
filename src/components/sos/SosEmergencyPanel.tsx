@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ShieldAlert,
   MessageCircle,
@@ -15,12 +15,21 @@ import { useTrustedContacts } from "@/hooks/useTrustedContacts";
 import { GiantLocationCard } from "@/components/sos/GiantLocationCard";
 import { EmergencyDialerGrid } from "@/components/sos/EmergencyDialerGrid";
 import { TrustedContactsCard } from "@/components/sos/TrustedContactsCard";
+import { SilentSosCard } from "@/components/sos/SilentSosCard";
 import { useAppMode } from "@/context/AppModeContext";
 import { usePracticeMode } from "@/context/PracticeModeContext";
+import { SHARED_SESSION_CLEAR_EVENT } from "@/context/SharedDeviceContext";
 import { PracticeModeToggle } from "@/components/practice/PracticeModeBanner";
 import { SosSharePreviewModal } from "@/components/sos/SosSharePreviewModal";
 import { LocationPrecision, RecipientInfo } from "@/types/sharing";
-import { buildSosWhatsAppLink } from "@/lib/sharing/preview";
+import {
+  buildSosWhatsAppLink,
+  formatSosMessageWithPrecision,
+} from "@/lib/sharing/preview";
+import {
+  MAX_SOS_SILENT_NOTE_CHARS,
+  type SilentSosContent,
+} from "@/lib/accessibility/nonVoice";
 import { useNowTicker } from "@/hooks/useNowTicker";
 
 export function SosEmergencyPanel() {
@@ -46,7 +55,47 @@ export function SosEmergencyPanel() {
   const [shareSuccess, setShareSuccess] = useState<boolean>(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState<boolean>(false);
   const [previewMode, setPreviewMode] = useState<"whatsapp" | "broadcast">("broadcast");
+  const [selectedSilentPhraseIds, setSelectedSilentPhraseIds] = useState<string[]>([]);
+  const [silentCustomNote, setSilentCustomNote] = useState<string>("");
   const liveNow = useNowTicker(location.timestamp !== null, 15_000);
+
+  useEffect(() => {
+    const clearSilentContent = () => {
+      setSelectedSilentPhraseIds([]);
+      setSilentCustomNote("");
+    };
+    window.addEventListener("alzavoz:escape", clearSilentContent);
+    window.addEventListener(SHARED_SESSION_CLEAR_EVENT, clearSilentContent);
+    return () => {
+      window.removeEventListener("alzavoz:escape", clearSilentContent);
+      window.removeEventListener(SHARED_SESSION_CLEAR_EVENT, clearSilentContent);
+    };
+  }, []);
+
+  const silentContent = useMemo<SilentSosContent>(
+    () => ({
+      selectedPhraseIds: selectedSilentPhraseIds,
+      customNote: silentCustomNote,
+    }),
+    [selectedSilentPhraseIds, silentCustomNote]
+  );
+
+  const handleToggleSilentPhrase = (phraseId: string) => {
+    setSelectedSilentPhraseIds((prev) =>
+      prev.includes(phraseId)
+        ? prev.filter((id) => id !== phraseId)
+        : [...prev, phraseId]
+    );
+  };
+
+  const handleSilentNoteChange = (value: string) => {
+    setSilentCustomNote(value.slice(0, MAX_SOS_SILENT_NOTE_CHARS));
+  };
+
+  const handleClearSilentContent = () => {
+    setSelectedSilentPhraseIds([]);
+    setSilentCustomNote("");
+  };
 
   // Formato para mensaje de WhatsApp directo
   const rawLocationText = getDictationText(liveNow);
@@ -56,6 +105,7 @@ export function SosEmergencyPanel() {
     manualKind: location.manualKind,
     status: location.status,
     now: liveNow,
+    silentContent,
   };
   const officialWaUrl = getWhatsAppLink(
     "+573234306794",
@@ -64,6 +114,25 @@ export function SosEmergencyPanel() {
     location.longitude,
     location.timestamp ?? undefined,
     whatsappLocationMeta
+  );
+  const preparedSilentMessage = useMemo(
+    () =>
+      formatSosMessageWithPrecision({
+        locationText: rawLocationText,
+        neighborhood: location.neighborhood,
+        comunaName: location.comunaName,
+        lat: location.latitude,
+        lon: location.longitude,
+        precision: "exact",
+        timestamp: location.timestamp ?? undefined,
+        accuracy: location.accuracy,
+        source: location.source,
+        manualKind: location.manualKind,
+        status: location.status,
+        now: liveNow,
+        silentContent,
+      }),
+    [rawLocationText, location, liveNow, silentContent]
   );
 
   const handleOpenPreview = (mode: "whatsapp" | "broadcast") => {
@@ -220,7 +289,7 @@ export function SosEmergencyPanel() {
                   message:
                     "En una emergencia real se abriría WhatsApp con el mensaje de auxilio preconfigurado dirigido a la línea oficial de socorro. En modo de práctica no se envía ningún mensaje ni se abre WhatsApp.",
                   recipients: ["Línea Oficial de Auxilio (+57 323 430 6794)"],
-                  payloadText: rawLocationText,
+                  payloadText: preparedSilentMessage,
                   details: [
                     "El mensaje incluye tu ubicación actual y el texto de socorro.",
                     "No se abrió ninguna ventana externa ni se transmitieron datos.",
@@ -291,6 +360,17 @@ export function SosEmergencyPanel() {
               : ""}
           </div>
         </section>
+
+        {/* 2B. ALTERNATIVAS CUANDO NO PUEDES HABLAR (T25 / IDEA I015) */}
+        <SilentSosCard
+          selectedPhraseIds={selectedSilentPhraseIds}
+          customNote={silentCustomNote}
+          onTogglePhrase={handleToggleSilentPhrase}
+          onCustomNoteChange={handleSilentNoteChange}
+          onClearAll={handleClearSilentContent}
+          onOpenPreview={() => handleOpenPreview("whatsapp")}
+          preparedMessage={preparedSilentMessage}
+        />
 
         {/* 3. LECTURA GIGANTE PARA EL 123 (DIRECCIÓN, BARRIO & GPS) */}
         <GiantLocationCard
@@ -372,6 +452,9 @@ export function SosEmergencyPanel() {
         dictationText={rawLocationText}
         contacts={contacts}
         mode={previewMode}
+        silentContent={silentContent}
+        onToggleSilentPhrase={handleToggleSilentPhrase}
+        onSilentNoteChange={handleSilentNoteChange}
       />
     </div>
   );

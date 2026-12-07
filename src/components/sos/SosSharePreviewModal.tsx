@@ -10,12 +10,21 @@ import {
   CheckSquare,
   Square,
   AlertTriangle,
+  MessageSquareText,
+  ChevronDown,
+  Check,
 } from "lucide-react";
 import { type GeoLocationState, type TrustedContact } from "@/types/sos";
 import { LocationPrecision, RecipientInfo } from "@/types/sharing";
 import {
   formatSosMessageWithPrecision,
 } from "@/lib/sharing/preview";
+import {
+  MAX_SOS_SILENT_NOTE_CHARS,
+  SOS_SILENT_PHRASES,
+  hasSilentSosContent,
+  type SilentSosContent,
+} from "@/lib/accessibility/nonVoice";
 import { assessLocation } from "@/lib/location/metadata";
 import { useNowTicker } from "@/hooks/useNowTicker";
 import { useDialogFocusTrap } from "@/hooks/useDialogFocusTrap";
@@ -33,6 +42,9 @@ interface SosSharePreviewModalProps {
   dictationText: string;
   contacts: TrustedContact[];
   mode: "whatsapp" | "broadcast";
+  silentContent?: SilentSosContent;
+  onToggleSilentPhrase?: (phraseId: string) => void;
+  onSilentNoteChange?: (value: string) => void;
 }
 
 export function SosSharePreviewModal({
@@ -43,8 +55,12 @@ export function SosSharePreviewModal({
   dictationText,
   contacts,
   mode,
+  silentContent,
+  onToggleSilentPhrase,
+  onSilentNoteChange,
 }: SosSharePreviewModalProps) {
   const [precision, setPrecision] = useState<LocationPrecision>("exact");
+  const [showSilentControls, setShowSilentControls] = useState<boolean>(false);
   const [liveAnnouncement, setLiveAnnouncement] = useState<string>("");
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -148,8 +164,9 @@ export function SosSharePreviewModal({
       manualKind: location.manualKind,
       status: location.status,
       now,
+      silentContent,
     });
-  }, [dictationText, location, precision, now]);
+  }, [dictationText, location, precision, now, silentContent]);
 
   if (!isOpen) return null;
 
@@ -353,6 +370,103 @@ export function SosSharePreviewModal({
               </button>
             </div>
           </div>
+
+          {/* 2B. Situación sin hablar (opcional, T25 / Idea I015) */}
+          {(onToggleSilentPhrase || onSilentNoteChange || hasSilentSosContent(silentContent)) && (
+            <div className="rounded-xl border border-gray-800 bg-[#0B0F19] p-3.5 space-y-2.5">
+              <button
+                type="button"
+                data-testid="sos-preview-silent-toggle"
+                aria-expanded={showSilentControls}
+                aria-controls="sos-preview-silent-panel"
+                onClick={() => setShowSilentControls((prev) => !prev)}
+                className="touch-target-min flex min-h-[56px] w-full items-center justify-between gap-2 rounded-lg border border-gray-800 bg-gray-900/70 px-3 py-2 text-left text-xs font-semibold text-gray-100 hover:bg-gray-800"
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  <MessageSquareText className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+                  <span className="break-words">
+                    Situación sin hablar (opcional)
+                    {hasSilentSosContent(silentContent) ? " · Activo" : ""}
+                  </span>
+                </span>
+                <ChevronDown
+                  aria-hidden="true"
+                  className={`h-4 w-4 shrink-0 text-gray-300 transition-transform ${
+                    showSilentControls ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              {showSilentControls && (
+                <div id="sos-preview-silent-panel" className="space-y-3 pt-1">
+                  {onToggleSilentPhrase && (
+                    <div
+                      role="group"
+                      aria-label="Frases breves en vista previa"
+                      className="grid grid-cols-1 sm:grid-cols-2 gap-2"
+                    >
+                      {SOS_SILENT_PHRASES.map((opt) => {
+                        const active = Boolean(silentContent?.selectedPhraseIds.includes(opt.id));
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            data-testid={`sos-preview-phrase-${opt.id}`}
+                            aria-pressed={active}
+                            onClick={() => {
+                              onToggleSilentPhrase(opt.id);
+                              setLiveAnnouncement(
+                                active
+                                  ? `Frase "${opt.shortLabel}" retirada de la vista previa.`
+                                  : `Frase "${opt.shortLabel}" añadida a la vista previa.`
+                              );
+                            }}
+                            className={`touch-target-min flex min-h-[56px] w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs font-semibold transition ${
+                              active
+                                ? "border-amber-400 bg-amber-950/40 text-white"
+                                : "border-gray-800 bg-gray-900 text-gray-200 hover:bg-gray-800"
+                            }`}
+                          >
+                            <span className="break-words">{opt.shortLabel}</span>
+                            {active && <Check className="h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {onSilentNoteChange && (
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <label
+                          htmlFor="sos-preview-silent-note"
+                          className="text-xs font-semibold text-gray-200"
+                        >
+                          Nota escrita sin usar voz
+                        </label>
+                        <span className="font-tabular text-xs text-gray-400">
+                          {(silentContent?.customNote ?? "").length} / {MAX_SOS_SILENT_NOTE_CHARS}
+                        </span>
+                      </div>
+                      <input
+                        id="sos-preview-silent-note"
+                        data-testid="sos-preview-silent-note-input"
+                        data-sensitive="true"
+                        type="text"
+                        autoComplete="off"
+                        spellCheck={false}
+                        maxLength={MAX_SOS_SILENT_NOTE_CHARS}
+                        value={silentContent?.customNote ?? ""}
+                        onChange={(e) => onSilentNoteChange(e.target.value)}
+                        placeholder="Nota breve escrita (opcional)"
+                        className="min-h-[56px] w-full rounded-lg border border-gray-700 bg-black/60 px-3 text-xs text-white placeholder-gray-400"
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* 3. Vista previa del mensaje (Payload en tiempo real) */}
           <div className="rounded-xl border border-gray-800 bg-[#0B0F19] p-3.5 space-y-1.5">

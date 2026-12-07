@@ -3,6 +3,13 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { ActionConfirmationModal } from '@/components/ActionConfirmationModal';
 import { useMediaCapture } from '@/context/MediaCaptureContext';
+import {
+  MAX_REPORT_SILENT_NOTE_CHARS,
+  MAX_REPORT_SUMMARY_CHARS,
+  REPORT_SILENT_NOTE_PHRASES,
+  isPhraseIncludedInText,
+  togglePhraseInText,
+} from '@/lib/accessibility/nonVoice';
 import { sha256 } from '@/lib/recording/contracts';
 import { MAX_REPORT_ATTACHMENTS, type SanitizationSummary, type SanitizedMime } from '@/lib/report/contracts';
 import { sanitizeImageFile } from '@/lib/report/sanitizer';
@@ -27,6 +34,10 @@ interface EvidenceSanitizerSectionProps {
   onRecordingKeyChange: (value: string) => void;
   sessionRecordingKey: string;
   disabled: boolean;
+  writtenEvidenceNote?: string;
+  onWrittenEvidenceNoteChange?: (value: string) => void;
+  combinedSummaryLength?: number;
+  maxCombinedSummaryLength?: number;
 }
 
 const control =
@@ -58,12 +69,18 @@ export function EvidenceSanitizerSection({
   onRecordingKeyChange,
   sessionRecordingKey,
   disabled,
+  writtenEvidenceNote = '',
+  onWrittenEvidenceNoteChange,
+  combinedSummaryLength = 0,
+  maxCombinedSummaryLength = MAX_REPORT_SUMMARY_CHARS,
 }: EvidenceSanitizerSectionProps) {
   const [transformVoice, setTransformVoice] = useState(true);
   const [processing, setProcessing] = useState(false);
   const [recordingVoice, setRecordingVoice] = useState(false);
   const [statusNote, setStatusNote] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [micFallbackAvailable, setMicFallbackAvailable] = useState(false);
+  const [silentNoteAlert, setSilentNoteAlert] = useState('');
   const [pendingRemovalId, setPendingRemovalId] = useState<string | null>(null);
   const pendingAttachment = pendingRemovalId
     ? attachments.find((item) => item.id === pendingRemovalId && !item.uploadedReceipt) ?? null
@@ -73,6 +90,7 @@ export function EvidenceSanitizerSection({
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+  const silentNoteRef = useRef<HTMLTextAreaElement | null>(null);
 
   const stopVoiceStream = useCallback(() => {
     unregisterCaptureRef.current?.();
@@ -215,6 +233,7 @@ export function EvidenceSanitizerSection({
       return;
     }
     setErrorMsg('');
+    setMicFallbackAvailable(false);
     setStatusNote('');
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
@@ -242,8 +261,9 @@ export function EvidenceSanitizerSection({
       setStatusNote('Grabando nota de voz… Habla con calma y pulsa Detener cuando termines.');
     } catch {
       stopVoiceStream();
+      setMicFallbackAvailable(true);
       setErrorMsg(
-        'No pudimos acceder al micrófono. Puedes adjuntar un archivo de audio o generar una muestra de prueba.'
+        'No pudimos acceder al micrófono. No necesitas audio: usa la alternativa escrita de abajo sin micrófono, o adjunta un archivo.'
       );
     }
   }
@@ -343,12 +363,130 @@ export function EvidenceSanitizerSection({
             Generar audio de prueba ({transformVoice ? 'modulado' : 'original'})
           </button>
         </div>
+
+        {onWrittenEvidenceNoteChange && (
+          <div
+            data-testid="report-silent-note-section"
+            className="rounded-xl border border-violet-500/40 bg-[#0B0F19] p-4 space-y-3"
+          >
+            <div className="space-y-1">
+              <h4 className="text-sm font-bold text-white">
+                Alternativa sin micrófono: nota escrita en lugar de audio
+              </h4>
+              <p className="text-xs leading-relaxed text-gray-300">
+                No necesitas hablar ni activar el micrófono. Elige frases breves o escribe aquí; se incluirá como texto en tu expediente.
+              </p>
+            </div>
+
+            <div
+              role="group"
+              aria-label="Frases breves para nota escrita sin micrófono"
+              className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+            >
+              {REPORT_SILENT_NOTE_PHRASES.map((opt) => {
+                const active = isPhraseIncludedInText(writtenEvidenceNote, opt.phrase);
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    data-testid={`report-silent-note-phrase-${opt.id}`}
+                    disabled={disabled || processing}
+                    aria-pressed={active}
+                    onClick={() => {
+                      const result = togglePhraseInText(
+                        writtenEvidenceNote,
+                        opt.phrase,
+                        MAX_REPORT_SILENT_NOTE_CHARS
+                      );
+                      if (result.truncated) {
+                        setSilentNoteAlert(
+                          `La nota escrita alcanzó el máximo de ${MAX_REPORT_SILENT_NOTE_CHARS} caracteres.`
+                        );
+                        return;
+                      }
+                      setSilentNoteAlert('');
+                      onWrittenEvidenceNoteChange(result.nextText);
+                    }}
+                    className={`${control} text-xs justify-start text-left ${
+                      active
+                        ? 'border-violet-400 bg-violet-950/50 text-white'
+                        : 'bg-gray-900 text-gray-200 hover:bg-gray-800'
+                    }`}
+                  >
+                    {opt.shortLabel}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label htmlFor="report-silent-note" className="text-xs font-semibold text-white">
+                  Nota escrita complementaria (sin usar micrófono)
+                </label>
+                <span className="font-tabular text-xs text-gray-300">
+                  {writtenEvidenceNote.length} / {MAX_REPORT_SILENT_NOTE_CHARS}
+                </span>
+              </div>
+              <textarea
+                ref={silentNoteRef}
+                id="report-silent-note"
+                data-testid="report-silent-note-input"
+                data-sensitive="true"
+                autoComplete="off"
+                spellCheck={false}
+                rows={3}
+                maxLength={MAX_REPORT_SILENT_NOTE_CHARS}
+                disabled={disabled || processing}
+                value={writtenEvidenceNote}
+                onChange={(e) => {
+                  setSilentNoteAlert('');
+                  onWrittenEvidenceNoteChange(e.target.value.slice(0, MAX_REPORT_SILENT_NOTE_CHARS));
+                }}
+                placeholder="Ej: No puedo grabar audio ahora. Presencié los hechos desde..."
+                className="min-h-[56px] w-full rounded-xl border border-gray-600 bg-gray-950 p-3 text-sm text-white leading-relaxed"
+              />
+            </div>
+
+            {silentNoteAlert && (
+              <p role="alert" className="text-xs text-amber-200">
+                {silentNoteAlert}
+              </p>
+            )}
+
+            {combinedSummaryLength > maxCombinedSummaryLength && (
+              <p
+                role="alert"
+                data-testid="report-combined-length-warning"
+                className="rounded-lg border border-amber-400/60 bg-amber-950/40 p-2.5 text-xs text-amber-100"
+              >
+                El relato del Paso 1 más esta nota escrita suman {combinedSummaryLength} caracteres (máximo permitido: {maxCombinedSummaryLength}). Acorta alguno antes de radicar.
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       {errorMsg && (
-        <p role="alert" className="rounded-xl border border-amber-300 bg-gray-900 p-4 text-sm font-medium text-amber-100">
-          {errorMsg}
-        </p>
+        <div
+          role="alert"
+          className="rounded-xl border border-amber-300 bg-gray-900 p-4 text-sm font-medium text-amber-100 space-y-3"
+        >
+          <p>{errorMsg}</p>
+          {micFallbackAvailable && onWrittenEvidenceNoteChange && (
+            <button
+              type="button"
+              data-testid="focus-silent-note-from-mic-error"
+              onClick={() => {
+                silentNoteRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                silentNoteRef.current?.focus();
+              }}
+              className={`${control} w-full bg-violet-950/60 border-violet-400 text-xs sm:text-sm`}
+            >
+              Ir a nota escrita sin micrófono
+            </button>
+          )}
+        </div>
       )}
       {statusNote && (
         <p role="status" className="rounded-xl border border-gray-600 bg-gray-900 p-3 text-sm text-gray-100">

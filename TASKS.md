@@ -414,7 +414,7 @@ Consultar este índice y las casillas de los encabezados para seleccionar la pri
 
 ---
 
-### [ ] Tarea 25: Alternativas cuando no se puede hablar
+### [x] Tarea 25: Alternativas cuando no se puede hablar
 - **Área:** Accesibilidad y comprensión
 - **Idea de origen:** I015
 - **Prioridad original:** Esencial
@@ -422,7 +422,8 @@ Consultar este índice y las casillas de los encabezados para seleccionar la pri
 - **Dependencias:** T3, T6
 - **Criterios de Éxito:** Los pasos seleccionados aceptan frases o texto sin activar micrófono y contienen la información requerida por el flujo.
 - **Verificación requerida:** Completar recorridos solo por texto; verificar payloads, errores y permisos solicitados.
-- **Plan:** docs/planes/T025.md (se redacta y audita al ejecutar; no se da por existente).
+- **Plan:** docs/planes/T025.md (cerrado).
+- **Resultado verificado (2026-12-07):** Módulo puro `src/lib/accessibility/nonVoice.ts`, tarjeta `SilentSosCard.tsx` (`>= 56×56px`, `data-sensitive="true"`, limpieza ante `alzavoz:escape`/`SHARED_SESSION_CLEAR_EVENT`), extensión retrocompatible de `formatSosMessageWithPrecision`, `useTrustedContacts`, `SosEmergencyPanel.tsx` (incluida simulación en modo práctica) y `SosSharePreviewModal.tsx`. En `/report`, frases breves en Paso 1 (`#report-summary`) y Paso 3 (`#safe-notes-textarea` + aviso para `phone_call`), alternativa escrita sin micrófono en Paso 2 (`EvidenceSanitizerSection.tsx` con foco directo tras error de micrófono), previsualización y composición validada (`<= 2000` caracteres sin truncar) en `ConfidentialReportPanel.tsx`, además de corrección de cabecera `/report` en escritorio (`1440×900`). Verificado con `tsc --noEmit`, `eslint .`, `pnpm build`, `187/187` en Next (`e2e/non-voice-alternatives.spec.ts` `4/4` con `0` llamadas a `getUserMedia`/`speechSynthesis`), `pnpm build:pages` + `49/49` en `PLAYWRIGHT_PAGES=1` y subagente `browser` (`1440×900`, `390×844`, `320×720`).
 
 ---
 

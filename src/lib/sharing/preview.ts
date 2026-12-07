@@ -1,5 +1,9 @@
 import { LocationPrecision } from '@/types/sharing';
 import {
+  formatSilentSosSection,
+  type SilentSosContent,
+} from '@/lib/accessibility/nonVoice';
+import {
   assessLocation,
   formatColombiaDateTime,
   type LocationSourceKind,
@@ -35,6 +39,7 @@ export interface FormatSosMessageOptions {
   manualKind?: ManualLocationKind;
   status?: LocationStatusKind;
   now?: number | null;
+  silentContent?: SilentSosContent;
 }
 
 export function formatSosMessageWithPrecision(options: FormatSosMessageOptions): string {
@@ -51,12 +56,17 @@ export function formatSosMessageWithPrecision(options: FormatSosMessageOptions):
     manualKind,
     status = 'success',
     now = null,
+    silentContent,
   } = options;
+
+  const silentBlock = formatSilentSosSection(silentContent);
+  const silentInsert = silentBlock ? `${silentBlock}\n\n` : '';
 
   if (precision === 'none') {
     return (
       `🚨 *¡ALERTA DE EMERGENCIA ALZAVOZ MEDELLÍN!* 🚨\n\n` +
       `Necesito auxilio urgente.\n` +
+      `${silentInsert}` +
       `📍 *Ubicación:* Omitida por seguridad personal del ciudadano.\n\n` +
       `Por favor envía apoyo o comunícate con la Policía 123 indicando esta información.`
     );
@@ -77,6 +87,7 @@ export function formatSosMessageWithPrecision(options: FormatSosMessageOptions):
     return (
       `🚨 *¡ALERTA DE EMERGENCIA ALZAVOZ MEDELLÍN!* 🚨\n\n` +
       `Necesito auxilio urgente.\n` +
+      `${silentInsert}` +
       `${locationBlock}${timeStr}\n\n` +
       `Por favor envía apoyo o comunícate con la Policía 123 indicando esta información.`
     );
@@ -128,6 +139,7 @@ export function formatSosMessageWithPrecision(options: FormatSosMessageOptions):
   return (
     `🚨 *¡ALERTA DE EMERGENCIA ALZAVOZ MEDELLÍN!* 🚨\n\n` +
     `Necesito auxilio urgente.\n` +
+    `${silentInsert}` +
     `${locationBlock}\n\n` +
     `Por favor envía apoyo o comunícate con la Policía 123 indicando esta información.`
   );

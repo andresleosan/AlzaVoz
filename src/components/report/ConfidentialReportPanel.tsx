@@ -31,6 +31,15 @@ import { PracticeModeToggle } from '@/components/practice/PracticeModeBanner';
 import { SharedDeviceToggle } from '@/components/shared-device/SharedDeviceBanner';
 import { useNowTicker } from '@/hooks/useNowTicker';
 import {
+  MAX_REPORT_SUMMARY_CHARS,
+  MAX_SAFE_CONTACT_NOTES_CHARS,
+  REPORT_SUMMARY_BRIEF_PHRASES,
+  SAFE_CONTACT_SILENT_PHRASES,
+  composeReportSummaryWithSilentNote,
+  isPhraseIncludedInText,
+  togglePhraseInText,
+} from '@/lib/accessibility/nonVoice';
+import {
   assessLocation,
   normalizeAccuracy,
   normalizeTimestamp,
@@ -107,6 +116,7 @@ interface DraftData {
   neighborhoodReference: string;
   incidentDate: string;
   summary: string;
+  writtenEvidenceNote: string;
 }
 
 const DEFAULT_DRAFT: DraftData = {
@@ -116,6 +126,7 @@ const DEFAULT_DRAFT: DraftData = {
   neighborhoodReference: '',
   incidentDate: '',
   summary: '',
+  writtenEvidenceNote: '',
 };
 
 function loadInitialDraft(): DraftData {
@@ -136,6 +147,8 @@ function loadInitialDraft(): DraftData {
         typeof parsed.neighborhoodReference === 'string' ? parsed.neighborhoodReference : '',
       incidentDate: typeof parsed.incidentDate === 'string' ? parsed.incidentDate : '',
       summary: typeof parsed.summary === 'string' ? parsed.summary : '',
+      writtenEvidenceNote:
+        typeof parsed.writtenEvidenceNote === 'string' ? parsed.writtenEvidenceNote : '',
     };
   } catch {
     return DEFAULT_DRAFT;
@@ -533,6 +546,7 @@ export function ConfidentialReportPanel() {
   const [neighborhoodReference, setNeighborhoodReference] = useState(DEFAULT_DRAFT.neighborhoodReference);
   const [incidentDate, setIncidentDate] = useState(DEFAULT_DRAFT.incidentDate);
   const [summary, setSummary] = useState(DEFAULT_DRAFT.summary);
+  const [writtenEvidenceNote, setWrittenEvidenceNote] = useState(DEFAULT_DRAFT.writtenEvidenceNote);
   const [recordingKey, setRecordingKey] = useState('');
   const [sessionRecordingKey, setSessionRecordingKey] = useState<string>('');
   const [draftHydrated, setDraftHydrated] = useState(false);
@@ -598,6 +612,7 @@ export function ConfidentialReportPanel() {
   const pendingAttachments = includedAttachments.filter((item) => !item.uploadedReceipt);
   const isPartiallySubmitted = Boolean(submittedRecord && pendingAttachments.length > 0);
   const isComplete = Boolean(submittedRecord && pendingAttachments.length === 0);
+  const composedSummary = composeReportSummaryWithSilentNote(summary, writtenEvidenceNote);
 
   const reportNow = useNowTicker(
     Boolean(reportLocationState && reportLocationState.timestamp !== null)
@@ -648,6 +663,7 @@ export function ConfidentialReportPanel() {
     setNeighborhoodReference('');
     setIncidentDate('');
     setSummary('');
+    setWrittenEvidenceNote('');
     setRecordingKey('');
     setReportLocationState(null);
     if (resetAllContext) {
@@ -710,6 +726,9 @@ export function ConfidentialReportPanel() {
         prev === DEFAULT_DRAFT.incidentDate ? savedDraft.incidentDate : prev
       );
       setSummary((prev) => (prev === DEFAULT_DRAFT.summary ? savedDraft.summary : prev));
+      setWrittenEvidenceNote((prev) =>
+        prev === DEFAULT_DRAFT.writtenEvidenceNote ? savedDraft.writtenEvidenceNote : prev
+      );
       if (savedRecordingKey) {
         setSessionRecordingKey((prev) => prev || savedRecordingKey);
       }
@@ -726,7 +745,8 @@ export function ConfidentialReportPanel() {
       commune === RESERVED_COMMUNE &&
       neighborhoodReference === '' &&
       incidentDate === '' &&
-      summary === '';
+      summary === '' &&
+      writtenEvidenceNote === '';
     if (isSharedDevice || isDefaultEmptyDraft) {
       try {
         sessionStorage.removeItem(DRAFT_STORAGE_KEY);
@@ -739,12 +759,20 @@ export function ConfidentialReportPanel() {
     try {
       sessionStorage.setItem(
         DRAFT_STORAGE_KEY,
-        JSON.stringify({ category, riskLevel, commune, neighborhoodReference, incidentDate, summary })
+        JSON.stringify({
+          category,
+          riskLevel,
+          commune,
+          neighborhoodReference,
+          incidentDate,
+          summary,
+          writtenEvidenceNote,
+        })
       );
     } catch {
       // Ignore storage quota errors.
     }
-  }, [draftHydrated, category, riskLevel, commune, neighborhoodReference, incidentDate, summary, isComplete, isSharedDevice]);
+  }, [draftHydrated, category, riskLevel, commune, neighborhoodReference, incidentDate, summary, writtenEvidenceNote, isComplete, isSharedDevice]);
 
   function handleAddAttachment(item: PreparedAttachment) {
     setAttachments((prev) => [...prev, item]);
@@ -772,7 +800,7 @@ export function ConfidentialReportPanel() {
   }
 
   function handleNextFromStep1() {
-    if (summary.trim().length < 15) {
+    if (composedSummary.isTooShort) {
       setError('Describe brevemente lo ocurrido (mínimo 15 caracteres) antes de continuar.');
       setInvalidField('summary');
       window.setTimeout(() => {
@@ -794,6 +822,7 @@ export function ConfidentialReportPanel() {
     setSummary(
       'Simulación de práctica: Retén policial sin orden visible en la carrera 49. No hubo agresiones físicas, solo solicitud de documentos. Caso ficticio para ensayo.'
     );
+    setWrittenEvidenceNote('');
     setError('');
     triggerHaptic(30);
   }
@@ -924,7 +953,7 @@ export function ConfidentialReportPanel() {
 
   async function handleSubmitToD1() {
     if (busy) return;
-    if (summary.trim().length < 15) {
+    if (composedSummary.isTooShort) {
       setError('El relato debe tener al menos 15 caracteres.');
       setInvalidField('summary');
       setStep(1);
@@ -932,6 +961,14 @@ export function ConfidentialReportPanel() {
       window.setTimeout(() => {
         summaryInputRef.current?.focus();
       }, 0);
+      return;
+    }
+    if (composedSummary.exceedsMax) {
+      setError(
+        `El relato combinado con la nota escrita supera el límite de ${MAX_REPORT_SUMMARY_CHARS} caracteres. Acorta alguno de los textos antes de radicar.`
+      );
+      setInvalidField('summary');
+      setStepLiveMessage('El relato combinado supera el límite de caracteres.');
       return;
     }
     if (contactPreference === 'safe_contact' && !safeContactValue.trim()) {
@@ -991,7 +1028,7 @@ export function ConfidentialReportPanel() {
         riskLevel,
         commune: finalCommune,
         neighborhoodReference: finalNeighborhood,
-        summary,
+        summary: composedSummary.combined,
         incidentDate: incidentDate || new Date().toISOString().slice(0, 10),
         recordingSessionId: effectiveRecordingKey || null,
         recordingClipCount: effectiveRecordingKey ? 1 : 0,
@@ -1049,7 +1086,7 @@ export function ConfidentialReportPanel() {
           riskLevel,
           commune: finalCommune,
           neighborhoodReference: finalNeighborhood,
-          summary,
+          summary: composedSummary.combined,
           incidentDate,
           ...(effectiveRecordingKey ? { recordingKey: effectiveRecordingKey } : {}),
           expectedAttachments: attachmentsToSend.length,
@@ -1142,7 +1179,7 @@ export function ConfidentialReportPanel() {
     riskLevel,
     commune: effectiveCommune,
     neighborhoodReference: effectiveNeighborhood,
-    summary: summary.trim() || 'Solicitud de apoyo confidencial en Medellín.',
+    summary: composedSummary.combined || 'Solicitud de apoyo confidencial en Medellín.',
     incidentDate,
     cleanAttachmentCount: includedAttachments.length,
     hasLinkedRecording: Boolean(effectiveRecordingKey || submittedRecord?.recordingSessionId),
@@ -1151,9 +1188,9 @@ export function ConfidentialReportPanel() {
   return (
     <section aria-labelledby="report-title" className="mx-auto w-full max-w-3xl space-y-6 pb-12 text-base text-gray-100">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-4 min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-4 min-w-[min(100%,22rem)] flex-1">
           <AlzaBotAvatar mode="violet" size="md" showLivePulse={false} />
-          <div className="min-w-0 flex-1">
+          <div className="min-w-[min(100%,14rem)] flex-1">
             <h1 id="report-title" className="text-2xl font-bold text-white break-words">
               Denuncia confidencial y bóveda D1
             </h1>
@@ -1429,7 +1466,65 @@ export function ConfidentialReportPanel() {
             </div>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-3">
+            <div
+              data-testid="report-summary-brief-phrases"
+              className="rounded-xl border border-violet-500/30 bg-[#0B0F19] p-3.5 space-y-2.5"
+            >
+              <p className="text-xs font-semibold text-gray-200">
+                Respuestas breves para armar el relato sin hablar (opcional)
+              </p>
+              <div
+                role="group"
+                aria-label="Frases breves para el relato del caso"
+                className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+              >
+                {REPORT_SUMMARY_BRIEF_PHRASES.map((opt) => {
+                  const active = isPhraseIncludedInText(summary, opt.phrase);
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      data-testid={`report-summary-phrase-${opt.id}`}
+                      disabled={busy || isComplete}
+                      aria-pressed={active}
+                      onClick={() => {
+                        const result = togglePhraseInText(
+                          summary,
+                          opt.phrase,
+                          MAX_REPORT_SUMMARY_CHARS
+                        );
+                        if (result.truncated) {
+                          setError(
+                            `El relato ya está cerca del máximo de ${MAX_REPORT_SUMMARY_CHARS} caracteres.`
+                          );
+                          setInvalidField('summary');
+                          return;
+                        }
+                        setSummary(result.nextText);
+                        if (invalidField === 'summary' && result.nextText.trim().length >= 15) {
+                          setInvalidField(null);
+                          setError('');
+                        }
+                        setStepLiveMessage(
+                          result.added
+                            ? `Frase "${opt.shortLabel}" añadida al relato.`
+                            : `Frase "${opt.shortLabel}" retirada del relato.`
+                        );
+                      }}
+                      className={`${control} justify-start text-left text-xs ${
+                        active
+                          ? 'border-violet-400 bg-violet-950/50 text-white'
+                          : 'bg-gray-950 text-gray-200 hover:bg-gray-800'
+                      }`}
+                    >
+                      {opt.shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label htmlFor="report-summary" className="font-semibold text-white">
                 Qué ocurrió (mínimo 15 caracteres)
@@ -1488,6 +1583,16 @@ export function ConfidentialReportPanel() {
             }}
             sessionRecordingKey={sessionRecordingKey}
             disabled={busy || isComplete}
+            writtenEvidenceNote={writtenEvidenceNote}
+            onWrittenEvidenceNoteChange={(value) => {
+              setWrittenEvidenceNote(value);
+              if (invalidField === 'summary') {
+                setInvalidField(null);
+                setError('');
+              }
+            }}
+            combinedSummaryLength={composedSummary.length}
+            maxCombinedSummaryLength={MAX_REPORT_SUMMARY_CHARS}
           />
         </div>
       )}
@@ -1676,6 +1781,65 @@ export function ConfidentialReportPanel() {
                     </div>
                   </div>
                 )}
+
+                {safeChannel === 'phone_call' && (
+                  <p
+                    data-testid="safe-contact-voice-hint"
+                    className="rounded-lg border border-amber-400/50 bg-amber-950/30 p-3 text-xs leading-relaxed text-amber-100"
+                  >
+                    Si no puedes hablar por voz, puedes cambiar a WhatsApp, Signal o Correo electrónico para recibir solo texto.
+                  </p>
+                )}
+
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold text-gray-200">
+                    Indicaciones rápidas de solo texto (opcional)
+                  </p>
+                  <div
+                    role="group"
+                    aria-label="Indicaciones rápidas de contacto solo por texto"
+                    className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+                  >
+                    {SAFE_CONTACT_SILENT_PHRASES.map((opt) => {
+                      const active = isPhraseIncludedInText(safeNotes, opt.phrase);
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          data-testid={`safe-contact-phrase-${opt.id}`}
+                          aria-pressed={active}
+                          onClick={() => {
+                            const result = togglePhraseInText(
+                              safeNotes,
+                              opt.phrase,
+                              MAX_SAFE_CONTACT_NOTES_CHARS
+                            );
+                            if (result.truncated) {
+                              setError(
+                                `Las instrucciones de discreción admiten hasta ${MAX_SAFE_CONTACT_NOTES_CHARS} caracteres.`
+                              );
+                              return;
+                            }
+                            setError('');
+                            setSafeNotes(result.nextText);
+                            setStepLiveMessage(
+                              result.added
+                                ? `Indicación "${opt.shortLabel}" añadida a notas de contacto.`
+                                : `Indicación "${opt.shortLabel}" retirada de notas de contacto.`
+                            );
+                          }}
+                          className={`${control} justify-start text-left text-xs ${
+                            active
+                              ? 'border-violet-400 bg-violet-950/50 text-white'
+                              : 'bg-gray-950 text-gray-200 hover:bg-gray-800'
+                          }`}
+                        >
+                          {opt.shortLabel}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
 
                 <div>
                   <label htmlFor="safe-notes-textarea" className="block text-sm font-semibold text-white mb-1">
@@ -1899,6 +2063,29 @@ export function ConfidentialReportPanel() {
                   >
                     <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>Volver a vincular grabación</span>
+                  </button>
+                </div>
+              )}
+              {composedSummary.hasSilentNote && (
+                <div
+                  data-testid="report-preview-silent-note"
+                  className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-violet-500/40 bg-violet-950/20 p-3 text-xs text-gray-100"
+                >
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <p className="font-semibold text-white">
+                      Nota escrita incluida sin micrófono
+                    </p>
+                    <p data-sensitive="true" className="break-words text-violet-100 leading-relaxed">
+                      {writtenEvidenceNote.trim()}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={busy || isComplete}
+                    onClick={() => goToStep(2)}
+                    className="touch-target-min min-h-[56px] min-w-[56px] rounded-lg border border-violet-400/50 bg-[#0B0F19] px-3 py-2 text-xs font-semibold text-violet-100 hover:bg-gray-800 disabled:opacity-50"
+                  >
+                    Editar en Paso 2
                   </button>
                 </div>
               )}
